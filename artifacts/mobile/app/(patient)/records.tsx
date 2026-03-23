@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import {
   FlatList,
@@ -13,8 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
-import { customFetch, listMedicalRecords } from "@workspace/api-client-react";
-import type { Patient } from "@workspace/api-client-react";
+import { useListMedicalRecords } from "@workspace/api-client-react";
 
 export default function PatientRecordsScreen() {
   const insets = useSafeAreaInsets();
@@ -22,20 +20,7 @@ export default function PatientRecordsScreen() {
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
 
-  const { data: myPatient } = useQuery({
-    queryKey: ["patients", "me"],
-    queryFn: () => customFetch<Patient>("/api/patients/me"),
-    retry: false,
-  });
-
-  const { data: records, isLoading } = useQuery({
-    queryKey: ["medical-records", myPatient?.id],
-    queryFn: () =>
-      myPatient
-        ? listMedicalRecords({ patientId: myPatient.id })
-        : Promise.resolve([]),
-    enabled: myPatient !== undefined,
-  });
+  const { data: records, isLoading } = useListMedicalRecords({});
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 

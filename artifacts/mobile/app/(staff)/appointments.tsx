@@ -1,13 +1,15 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
   useColorScheme,
@@ -17,10 +19,20 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Badge, getStatusVariant } from "@/components/ui/Badge";
 import { Colors } from "@/constants/colors";
-import { listAppointments, updateAppointment, UpdateAppointmentRequestStatus } from "@workspace/api-client-react";
+import {
+  useListAppointments,
+  useUpdateAppointment,
+  UpdateAppointmentRequestStatus,
+} from "@workspace/api-client-react";
 
 const STATUSES = ["all", "pending", "confirmed", "completed", "cancelled"] as const;
 type StatusFilter = (typeof STATUSES)[number];
+
+const TIME_SLOTS = [
+  "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM",
+  "11:00 AM", "11:30 AM", "02:00 PM", "02:30 PM",
+  "03:00 PM", "03:30 PM", "04:00 PM", "04:30 PM",
+];
 
 const NEXT_ACTIONS: Record<string, { label: string; newStatus: UpdateAppointmentRequestStatus; color: string }[]> = {
   pending: [
@@ -33,29 +45,31 @@ const NEXT_ACTIONS: Record<string, { label: string; newStatus: UpdateAppointment
   ],
 };
 
+type RescheduleTarget = { id: number; date: string; time: string };
+
 export default function StaffAppointmentsScreen() {
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const queryClient = useQueryClient();
 
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [rescheduleTarget, setRescheduleTarget] = useState<RescheduleTarget | null>(null);
+  const [newDate, setNewDate] = useState("");
+  const [newTime, setNewTime] = useState("");
 
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ["appointments", "staff", filter],
-    queryFn: () =>
-      listAppointments(filter !== "all" ? { status: filter } : {}),
-  });
+  const { data, isLoading, refetch } = useListAppointments(
+    filter !== "all" ? { status: filter } : {}
+  );
 
-  const mutation = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: UpdateAppointmentRequestStatus }) =>
-      updateAppointment(id, { status }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["appointments"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+  const mutation = useUpdateAppointment({
+    mutation: {
+      onSuccess: () => {
+        refetch();
+        setRescheduleTarget(null);
+      },
+      onError: () => Alert.alert("Error", "Failed to update appointment."),
     },
-    onError: () => Alert.alert("Error", "Failed to update appointment status."),
   });
 
   const handleAction = (id: number, action: { label: string; newStatus: UpdateAppointmentRequestStatus }) => {
@@ -66,10 +80,28 @@ export default function StaffAppointmentsScreen() {
         { text: "Cancel", style: "cancel" },
         {
           text: action.label,
-          onPress: () => mutation.mutate({ id, status: action.newStatus }),
+          onPress: () => mutation.mutate({ id, data: { status: action.newStatus } }),
         },
       ]
     );
+  };
+
+  const openReschedule = (id: number, date: string, time: string) => {
+    setNewDate(date);
+    setNewTime(time);
+    setRescheduleTarget({ id, date, time });
+  };
+
+  const submitReschedule = () => {
+    if (!rescheduleTarget) return;
+    if (!newDate || !newTime) {
+      Alert.alert("Required", "Please select a new date and time.");
+      return;
+    }
+    mutation.mutate({
+      id: rescheduleTarget.id,
+      data: { appointmentDate: newDate, appointmentTime: newTime },
+    });
   };
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
@@ -118,43 +150,122 @@ export default function StaffAppointmentsScreen() {
           contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 100 }]}
           refreshing={isLoading}
           onRefresh={refetch}
-          renderItem={({ item }) => (
-            <View style={styles.itemWrap}>
-              <AppointmentCard appointment={item} showDoctor showPatient />
-              {NEXT_ACTIONS[item.status] && (
-                <View style={styles.actionsRow}>
-                  {NEXT_ACTIONS[item.status]!.map((action) => (
-                    <TouchableOpacity
-                      key={action.newStatus}
-                      onPress={() => handleAction(item.id, action)}
-                      style={[styles.actionBtn, { backgroundColor: action.color + "18", borderColor: action.color + "40" }]}
-                    >
-                      <Text style={[styles.actionText, { color: action.color }]}>
-                        {action.label}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
+          renderItem={({ item }) => {
+            const actions = NEXT_ACTIONS[item.status] ?? [];
+            const canReschedule = item.status === "pending" || item.status === "confirmed";
+            return (
+              <View>
+                <AppointmentCard appointment={item} showDoctor showPatient />
+                {(actions.length > 0 || canReschedule) && (
+                  <View style={styles.actionRow}>
+                    {actions.map((action) => (
+                      <TouchableOpacity
+                        key={action.label}
+                        style={[styles.actionBtn, { backgroundColor: action.color + "18", borderColor: action.color + "40" }]}
+                        onPress={() => handleAction(item.id, action)}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={[styles.actionText, { color: action.color }]}>{action.label}</Text>
+                      </TouchableOpacity>
+                    ))}
+                    {canReschedule && (
+                      <TouchableOpacity
+                        style={[styles.actionBtn, { backgroundColor: Colors.primary + "18", borderColor: Colors.primary + "40" }]}
+                        onPress={() => openReschedule(item.id, item.appointmentDate, item.appointmentTime)}
+                        activeOpacity={0.75}
+                      >
+                        <Feather name="calendar" size={13} color={Colors.primary} />
+                        <Text style={[styles.actionText, { color: Colors.primary }]}>Reschedule</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+              </View>
+            );
+          }}
           ListEmptyComponent={
             <View style={[styles.empty, { backgroundColor: theme.backgroundSecondary }]}>
-              <Feather name="calendar" size={36} color={theme.textTertiary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                No {filter === "all" ? "" : filter} appointments
+              <Feather name="calendar" size={40} color={theme.textTertiary} />
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>No appointments</Text>
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+                {filter === "all" ? "No appointments found." : `No ${filter} appointments.`}
               </Text>
             </View>
           }
         />
       )}
+
+      <Modal
+        visible={rescheduleTarget !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setRescheduleTarget(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, { backgroundColor: theme.card }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>Reschedule Appointment</Text>
+              <TouchableOpacity onPress={() => setRescheduleTarget(null)} hitSlop={10}>
+                <Feather name="x" size={22} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[styles.modalLabel, { color: theme.textSecondary }]}>New Date (YYYY-MM-DD)</Text>
+            <TextInput
+              style={[styles.modalInput, { backgroundColor: theme.backgroundSecondary, color: theme.text, borderColor: newDate ? Colors.primary : theme.border }]}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={theme.textTertiary}
+              value={newDate}
+              onChangeText={setNewDate}
+            />
+
+            <Text style={[styles.modalLabel, { color: theme.textSecondary, marginTop: 14 }]}>New Time</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.timeScroll}>
+              <View style={styles.timeRow}>
+                {TIME_SLOTS.map((t) => (
+                  <TouchableOpacity
+                    key={t}
+                    onPress={() => setNewTime(t)}
+                    style={[
+                      styles.timeChip,
+                      {
+                        backgroundColor: newTime === t ? Colors.primary : theme.backgroundSecondary,
+                        borderColor: newTime === t ? Colors.primary : theme.border,
+                      },
+                    ]}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.timeChipText, { color: newTime === t ? "#fff" : theme.text }]}>
+                      {t}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+
+            <TouchableOpacity
+              style={[styles.confirmBtn, { backgroundColor: Colors.primary, opacity: mutation.isPending ? 0.7 : 1 }]}
+              onPress={submitReschedule}
+              disabled={mutation.isPending}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.confirmBtnText}>
+                {mutation.isPending ? "Saving..." : "Save Changes"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingBottom: 16 },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+  },
   title: { fontSize: 24, fontFamily: "Inter_700Bold", fontWeight: "700" as const },
   filters: {
     flexDirection: "row",
@@ -162,19 +273,75 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     marginBottom: 16,
   },
-  filterBtn: { paddingVertical: 10, marginRight: 16 },
+  filterBtn: { paddingVertical: 10, marginRight: 20 },
   filterText: { fontSize: 13 },
-  list: { paddingHorizontal: 20 },
-  itemWrap: { marginBottom: 4 },
-  actionsRow: { flexDirection: "row", gap: 8, marginTop: -2, marginBottom: 12 },
+  list: { paddingHorizontal: 20, paddingTop: 4 },
+  actionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: -6,
+    marginBottom: 12,
+    paddingHorizontal: 2,
+  },
   actionBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
+    flexDirection: "row",
     alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
   },
   actionText: { fontSize: 13, fontFamily: "Inter_600SemiBold", fontWeight: "600" as const },
-  empty: { margin: 20, padding: 40, borderRadius: 20, alignItems: "center", gap: 8 },
-  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  empty: {
+    margin: 20,
+    padding: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    gap: 8,
+  },
+  emptyTitle: { fontSize: 18, fontFamily: "Inter_700Bold", fontWeight: "700" as const, marginTop: 8 },
+  emptySubtitle: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  modalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    paddingBottom: 40,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold", fontWeight: "700" as const },
+  modalLabel: { fontSize: 13, fontFamily: "Inter_500Medium", fontWeight: "500" as const, marginBottom: 8 },
+  modalInput: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 14,
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+  },
+  timeScroll: { marginBottom: 20 },
+  timeRow: { flexDirection: "row", gap: 8 },
+  timeChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    borderWidth: 1.5,
+  },
+  timeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", fontWeight: "500" as const },
+  confirmBtn: {
+    padding: 16,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  confirmBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold", fontWeight: "600" as const },
 });

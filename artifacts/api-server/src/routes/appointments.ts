@@ -17,7 +17,11 @@ router.get("/appointments", requireAuth, async (req, res) => {
       .from(patientsTable)
       .where(eq(patientsTable.userId, user.userId))
       .limit(1);
-    ownPatientId = patientRow?.id ?? null;
+    if (!patientRow) {
+      res.json([]);
+      return;
+    }
+    ownPatientId = patientRow.id;
   }
 
   const allAppointments = await db

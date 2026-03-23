@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import {
   Platform,
@@ -15,32 +14,17 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
-import { customFetch } from "@workspace/api-client-react";
+import { useGetPatient, useListAppointments } from "@workspace/api-client-react";
 
-type Patient = {
-  id: number;
-  userId: number;
-  name: string;
-  email: string;
-  phone: string | null;
-  dateOfBirth: string | null;
-  gender: string | null;
-  bloodType: string | null;
-  address: string | null;
-  emergencyContact: string | null;
-  allergies: string | null;
-  createdAt: string;
-};
-
-type Appointment = {
-  id: number;
-  status: string;
-  appointmentDate: string;
-  appointmentTime: string;
-  doctorName: string;
-  doctorSpecialization: string;
-  reason: string | null;
-};
+function getStatusColor(status: string) {
+  switch (status) {
+    case "confirmed": return Colors.success;
+    case "pending": return Colors.warning;
+    case "completed": return Colors.info;
+    case "cancelled": return Colors.danger;
+    default: return Colors.muted;
+  }
+}
 
 function InfoRow({ icon, label, value, theme }: { icon: string; label: string; value: string | null | undefined; theme: typeof Colors.light }) {
   if (!value) return null;
@@ -63,17 +47,16 @@ export default function PatientDetailScreen() {
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
 
-  const { data: patient, isLoading } = useQuery<Patient>({
-    queryKey: ["patient-detail", id],
-    queryFn: () => customFetch<Patient>(`/api/patients/${id}`),
-    enabled: !!id,
+  const patientId = id ? parseInt(id) : 0;
+
+  const { data: patient, isLoading } = useGetPatient(patientId, {
+    query: { enabled: !!id } as any,
   });
 
-  const { data: appointments } = useQuery<Appointment[]>({
-    queryKey: ["patient-appointments", id],
-    queryFn: () => customFetch<Appointment[]>(`/api/appointments?patientId=${id}`),
-    enabled: !!id,
-  });
+  const { data: appointments } = useListAppointments(
+    { patientId: patientId },
+    { query: { enabled: !!id } as any }
+  );
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 
@@ -156,43 +139,36 @@ export default function PatientDetailScreen() {
             {!appointments || appointments.length === 0 ? (
               <Text style={[styles.noInfo, { color: theme.textTertiary }]}>No appointments found.</Text>
             ) : (
-              appointments.slice().sort((a, b) => b.appointmentDate.localeCompare(a.appointmentDate)).map((appt) => (
-                <View key={appt.id} style={[styles.apptRow, { borderTopColor: theme.borderLight }]}>
-                  <View style={styles.apptMain}>
-                    <Text style={[styles.apptDoctor, { color: theme.text }]}>Dr. {appt.doctorName}</Text>
-                    <Text style={[styles.apptSpec, { color: theme.textSecondary }]}>{appt.doctorSpecialization}</Text>
-                    <Text style={[styles.apptDate, { color: theme.textTertiary }]}>
-                      {new Date(appt.appointmentDate + "T00:00:00").toLocaleDateString("en-US")} at {appt.appointmentTime}
-                    </Text>
-                    {appt.reason && (
-                      <Text style={[styles.apptReason, { color: theme.textTertiary }]} numberOfLines={2}>
-                        {appt.reason}
+              appointments
+                .slice()
+                .sort((a, b) => b.appointmentDate.localeCompare(a.appointmentDate))
+                .map((appt) => (
+                  <View key={appt.id} style={[styles.apptRow, { borderTopColor: theme.borderLight }]}>
+                    <View style={styles.apptMain}>
+                      <Text style={[styles.apptDoctor, { color: theme.text }]}>Dr. {appt.doctorName}</Text>
+                      <Text style={[styles.apptSpec, { color: theme.textSecondary }]}>{appt.doctorSpecialization}</Text>
+                      <Text style={[styles.apptDate, { color: theme.textTertiary }]}>
+                        {new Date(appt.appointmentDate + "T00:00:00").toLocaleDateString("en-US")} at {appt.appointmentTime}
                       </Text>
-                    )}
+                      {appt.reason && (
+                        <Text style={[styles.apptReason, { color: theme.textTertiary }]} numberOfLines={2}>
+                          {appt.reason}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={[styles.statusBadge, { backgroundColor: getStatusColor(appt.status) + "20" }]}>
+                      <Text style={[styles.statusText, { color: getStatusColor(appt.status) }]}>
+                        {appt.status.charAt(0).toUpperCase() + appt.status.slice(1)}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: getStatusColor(appt.status) + "20" }]}>
-                    <Text style={[styles.statusText, { color: getStatusColor(appt.status) }]}>
-                      {appt.status.charAt(0).toUpperCase() + appt.status.slice(1)}
-                    </Text>
-                  </View>
-                </View>
-              ))
+                ))
             )}
           </Card>
         </ScrollView>
       )}
     </View>
   );
-}
-
-function getStatusColor(status: string) {
-  switch (status) {
-    case "confirmed": return Colors.success;
-    case "pending": return Colors.warning;
-    case "completed": return Colors.info;
-    case "cancelled": return Colors.danger;
-    default: return Colors.muted;
-  }
 }
 
 const styles = StyleSheet.create({

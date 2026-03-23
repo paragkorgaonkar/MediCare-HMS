@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -20,7 +19,7 @@ import { DoctorCard } from "@/components/DoctorCard";
 import { Button } from "@/components/ui/Button";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
-import { createAppointment, listDoctors } from "@workspace/api-client-react";
+import { useListDoctors, useCreateAppointment } from "@workspace/api-client-react";
 
 const TIME_SLOTS = [
   "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM",
@@ -34,7 +33,6 @@ export default function BookAppointmentScreen() {
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const params = useLocalSearchParams<{ doctorId?: string }>();
-  const queryClient = useQueryClient();
 
   const [step, setStep] = useState<"doctor" | "datetime" | "confirm">(
     params.doctorId ? "datetime" : "doctor"
@@ -46,31 +44,22 @@ export default function BookAppointmentScreen() {
   const [selectedTime, setSelectedTime] = useState("");
   const [reason, setReason] = useState("");
 
-  const { data: doctors, isLoading } = useQuery({
-    queryKey: ["doctors"],
-    queryFn: () => listDoctors(),
-  });
+  const { data: doctors, isLoading } = useListDoctors();
 
   const selectedDoctor = doctors?.find((d) => d.id === selectedDoctorId);
 
-  const mutation = useMutation({
-    mutationFn: () =>
-      createAppointment({
-        doctorId: selectedDoctorId!,
-        appointmentDate: selectedDate,
-        appointmentTime: selectedTime,
-        reason: reason || undefined,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["appointments"] });
-      Alert.alert(
-        "Appointment Booked",
-        "Your appointment has been scheduled successfully!",
-        [{ text: "OK", onPress: () => router.push("/(patient)/appointments") }]
-      );
-    },
-    onError: () => {
-      Alert.alert("Error", "Failed to book appointment. Please try again.");
+  const mutation = useCreateAppointment({
+    mutation: {
+      onSuccess: () => {
+        Alert.alert(
+          "Appointment Booked",
+          "Your appointment has been scheduled successfully!",
+          [{ text: "OK", onPress: () => router.push("/(patient)/appointments") }]
+        );
+      },
+      onError: () => {
+        Alert.alert("Error", "Failed to book appointment. Please try again.");
+      },
     },
   });
 
@@ -256,7 +245,16 @@ export default function BookAppointmentScreen() {
 
           <Button
             label="Confirm Booking"
-            onPress={() => mutation.mutate()}
+            onPress={() =>
+              mutation.mutate({
+                data: {
+                  doctorId: selectedDoctorId!,
+                  appointmentDate: selectedDate,
+                  appointmentTime: selectedTime,
+                  reason: reason || undefined,
+                },
+              })
+            }
             loading={mutation.isPending}
             fullWidth
             size="lg"

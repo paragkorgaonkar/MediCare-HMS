@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 import React, { useState, useMemo } from "react";
 import {
   FlatList,
@@ -17,7 +16,7 @@ import { useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
-import { listPatients } from "@workspace/api-client-react";
+import { useListPatients } from "@workspace/api-client-react";
 
 export default function StaffPatientsScreen() {
   const insets = useSafeAreaInsets();
@@ -27,10 +26,7 @@ export default function StaffPatientsScreen() {
   const theme = isDark ? Colors.dark : Colors.light;
   const [search, setSearch] = useState("");
 
-  const { data: patients, isLoading, refetch } = useQuery({
-    queryKey: ["patients"],
-    queryFn: () => listPatients(),
-  });
+  const { data: patients, isLoading, refetch } = useListPatients();
 
   const filtered = useMemo(() => {
     if (!search.trim()) return patients ?? [];

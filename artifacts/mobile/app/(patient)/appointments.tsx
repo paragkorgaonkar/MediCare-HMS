@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -17,8 +16,9 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
 import {
-  listAppointments,
-  updateAppointment,
+  useListAppointments,
+  useUpdateAppointment,
+  UpdateAppointmentRequestStatus,
 } from "@workspace/api-client-react";
 
 const STATUSES = ["all", "pending", "confirmed", "completed", "cancelled"] as const;
@@ -29,21 +29,16 @@ export default function PatientAppointmentsScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const queryClient = useQueryClient();
 
   const [filter, setFilter] = useState<StatusFilter>("all");
 
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ["appointments", "patient", filter],
-    queryFn: () =>
-      listAppointments(filter !== "all" ? { status: filter } : {}),
-  });
+  const { data, isLoading, refetch } = useListAppointments(
+    filter !== "all" ? { status: filter } : {}
+  );
 
-  const cancelMutation = useMutation({
-    mutationFn: (id: number) =>
-      updateAppointment(id, { status: "cancelled" }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+  const cancelMutation = useUpdateAppointment({
+    mutation: {
+      onSuccess: () => refetch(),
     },
   });
 
@@ -53,7 +48,8 @@ export default function PatientAppointmentsScreen() {
       {
         text: "Yes, Cancel",
         style: "destructive",
-        onPress: () => cancelMutation.mutate(id),
+        onPress: () =>
+          cancelMutation.mutate({ id, data: { status: UpdateAppointmentRequestStatus.cancelled } }),
       },
     ]);
   };

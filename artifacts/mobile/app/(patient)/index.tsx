@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React from "react";
 import {
@@ -18,7 +17,7 @@ import { DoctorCard } from "@/components/DoctorCard";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
-import { listAppointments, listDoctors } from "@workspace/api-client-react";
+import { useListAppointments, useListDoctors } from "@workspace/api-client-react";
 
 export default function PatientHomeScreen() {
   const { user } = useAuth();
@@ -31,19 +30,13 @@ export default function PatientHomeScreen() {
     data: appointments,
     isLoading: apptLoading,
     refetch: refetchAppts,
-  } = useQuery({
-    queryKey: ["appointments", "patient", "upcoming"],
-    queryFn: () => listAppointments({ status: "pending" }),
-  });
+  } = useListAppointments({ status: "pending" });
 
   const {
     data: doctors,
     isLoading: docLoading,
     refetch: refetchDocs,
-  } = useQuery({
-    queryKey: ["doctors"],
-    queryFn: () => listDoctors(),
-  });
+  } = useListDoctors();
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
   const hour = new Date().getHours();

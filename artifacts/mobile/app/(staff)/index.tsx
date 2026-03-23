@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React from "react";
 import {
@@ -18,7 +17,11 @@ import { StatCard } from "@/components/StatCard";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
-import { getDashboardStats, listAppointments, listDoctors } from "@workspace/api-client-react";
+import {
+  useGetDashboardStats,
+  useListAppointments,
+  useListDoctors,
+} from "@workspace/api-client-react";
 
 export default function StaffDashboardScreen() {
   const { user } = useAuth();
@@ -31,30 +34,20 @@ export default function StaffDashboardScreen() {
     data: stats,
     isLoading: statsLoading,
     refetch: refetchStats,
-  } = useQuery({
-    queryKey: ["dashboard-stats"],
-    queryFn: () => getDashboardStats(),
-  });
+  } = useGetDashboardStats();
+
+  const today = new Date().toISOString().split("T")[0]!;
 
   const {
     data: todayAppts,
     isLoading: apptLoading,
     refetch: refetchAppts,
-  } = useQuery({
-    queryKey: ["appointments", "today"],
-    queryFn: () => {
-      const today = new Date().toISOString().split("T")[0]!;
-      return listAppointments({ date: today });
-    },
-  });
+  } = useListAppointments({ date: today });
 
-  const { data: doctors } = useQuery({
-    queryKey: ["doctors"],
-    queryFn: () => listDoctors(),
-  });
+  const { data: doctors } = useListDoctors();
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
-  const today = new Date().toLocaleDateString("en-US", {
+  const todayLabel = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -78,7 +71,7 @@ export default function StaffDashboardScreen() {
     >
       <View style={styles.header}>
         <View>
-          <Text style={[styles.todayText, { color: theme.textSecondary }]}>{today}</Text>
+          <Text style={[styles.todayText, { color: theme.textSecondary }]}>{todayLabel}</Text>
           <Text style={[styles.welcomeText, { color: theme.text }]}>
             Hello, {user?.name?.split(" ")[0] ?? "Staff"}
           </Text>

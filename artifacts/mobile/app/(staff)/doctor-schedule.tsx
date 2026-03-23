@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import {
   FlatList,
@@ -15,17 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
-import { getDoctorSchedule } from "@workspace/api-client-react";
-
-type ScheduleAppointment = {
-  id: number;
-  patientId: number;
-  patientName: string;
-  appointmentDate: string;
-  appointmentTime: string;
-  status: string;
-  reason?: string;
-};
+import { useGetDoctorSchedule } from "@workspace/api-client-react";
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -62,14 +51,13 @@ export default function DoctorScheduleScreen() {
   const today = new Date().toISOString().split("T")[0]!;
   const [selectedDate, setSelectedDate] = useState(today);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["doctor-schedule", id, selectedDate],
-    queryFn: () => getDoctorSchedule(Number(id), { date: selectedDate }),
-    enabled: !!id,
-  });
+  const { data, isLoading } = useGetDoctorSchedule(
+    Number(id),
+    { date: selectedDate },
+    { query: { enabled: !!id } as any }
+  );
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
-
   const dateTabs = Array.from({ length: 7 }, (_, i) => addDays(today, i));
 
   return (
@@ -137,7 +125,7 @@ export default function DoctorScheduleScreen() {
               </Text>
             </View>
           }
-          renderItem={({ item }: { item: ScheduleAppointment }) => (
+          renderItem={({ item }) => (
             <Card style={styles.apptCard} padding={16}>
               <View style={styles.apptRow}>
                 <View style={[styles.timeBadge, { backgroundColor: Colors.primaryLight }]}>

@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useColorScheme,
 } from "react-native";
@@ -18,8 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
-
-type Role = "patient" | "staff";
+import { register } from "@workspace/api-client-react";
 
 export default function RegisterScreen() {
   const { login } = useAuth();
@@ -32,7 +30,6 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("patient");
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
@@ -47,37 +44,18 @@ export default function RegisterScreen() {
 
     setLoading(true);
     try {
-      const baseUrl = process.env.EXPO_PUBLIC_DOMAIN
-        ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-        : "";
-      const response = await fetch(`${baseUrl}/api/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          password,
-          phone: phone.trim() || undefined,
-          role,
-        }),
+      const data = await register({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        phone: phone.trim() || undefined,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        Alert.alert("Registration Failed", data.message || "Could not register.");
-        return;
-      }
-
       await login(data.token, data.user);
-
-      if (data.user.role === "patient") {
-        router.replace("/(patient)");
-      } else {
-        router.replace("/(staff)");
-      }
-    } catch {
-      Alert.alert("Error", "Could not connect to server. Please try again.");
+      router.replace("/(patient)");
+    } catch (err: unknown) {
+      const message = (err as { message?: string })?.message || "Could not register.";
+      Alert.alert("Registration Failed", message);
     } finally {
       setLoading(false);
     }
@@ -104,38 +82,8 @@ export default function RegisterScreen() {
 
         <Text style={[styles.title, { color: theme.text }]}>Create Account</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Join MediCare HMS today
+          Join MediCare HMS as a patient
         </Text>
-
-        <View style={styles.roleSelector}>
-          {(["patient", "staff"] as Role[]).map((r) => (
-            <TouchableOpacity
-              key={r}
-              onPress={() => setRole(r)}
-              style={[
-                styles.roleBtn,
-                {
-                  backgroundColor: role === r ? Colors.primary : theme.backgroundSecondary,
-                  borderColor: role === r ? Colors.primary : theme.border,
-                },
-              ]}
-            >
-              <Feather
-                name={r === "patient" ? "user" : "briefcase"}
-                size={16}
-                color={role === r ? "#fff" : theme.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.roleBtnText,
-                  { color: role === r ? "#fff" : theme.textSecondary },
-                ]}
-              >
-                {r === "patient" ? "Patient" : "Staff"}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
 
         <View style={styles.form}>
           <Input
@@ -208,26 +156,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     marginTop: 4,
     marginBottom: 24,
-  },
-  roleSelector: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 24,
-  },
-  roleBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  roleBtnText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    fontWeight: "600" as const,
   },
   form: { gap: 16, marginBottom: 24 },
   footer: {

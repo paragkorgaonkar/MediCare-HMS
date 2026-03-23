@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
+import { login as loginApi } from "@workspace/api-client-react";
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -43,22 +44,7 @@ export default function LoginScreen() {
     if (!validate()) return;
     setLoading(true);
     try {
-      const baseUrl = process.env.EXPO_PUBLIC_DOMAIN
-        ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-        : "";
-      const response = await fetch(`${baseUrl}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        Alert.alert("Login Failed", data.message || "Invalid credentials");
-        return;
-      }
-
+      const data = await loginApi({ email: email.trim(), password });
       await login(data.token, data.user);
 
       if (data.user.role === "patient") {
@@ -66,8 +52,9 @@ export default function LoginScreen() {
       } else {
         router.replace("/(staff)");
       }
-    } catch {
-      Alert.alert("Error", "Could not connect to server. Please try again.");
+    } catch (err: unknown) {
+      const message = (err as { message?: string })?.message || "Invalid credentials";
+      Alert.alert("Login Failed", message);
     } finally {
       setLoading(false);
     }

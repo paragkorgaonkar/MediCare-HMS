@@ -24,12 +24,15 @@ import type {
   CreatePatientRequest,
   DashboardStats,
   Doctor,
+  DoctorSchedule,
   ErrorResponse,
+  GetDoctorScheduleParams,
   HealthStatus,
   ListAppointmentsParams,
   ListMedicalRecordsParams,
   ListPatientsParams,
   LoginRequest,
+  Logout200,
   MedicalRecord,
   Patient,
   RegisterRequest,
@@ -292,6 +295,85 @@ export const useRegister = <
   TContext
 > => {
   return useMutation(getRegisterMutationOptions(options));
+};
+
+/**
+ * @summary Logout
+ */
+export const getLogoutUrl = () => {
+  return `/api/auth/logout`;
+};
+
+export const logout = async (options?: RequestInit): Promise<Logout200> => {
+  return customFetch<Logout200>(getLogoutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getLogoutMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof logout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof logout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["logout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof logout>>,
+    void
+  > = () => {
+    return logout(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LogoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof logout>>
+>;
+
+export type LogoutMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Logout
+ */
+export const useLogout = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof logout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof logout>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getLogoutMutationOptions(options));
 };
 
 /**
@@ -774,6 +856,116 @@ export function useGetDoctor<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetDoctorQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a doctor's appointment schedule
+ */
+export const getGetDoctorScheduleUrl = (
+  id: number,
+  params?: GetDoctorScheduleParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/doctors/${id}/schedule?${stringifiedParams}`
+    : `/api/doctors/${id}/schedule`;
+};
+
+export const getDoctorSchedule = async (
+  id: number,
+  params?: GetDoctorScheduleParams,
+  options?: RequestInit,
+): Promise<DoctorSchedule> => {
+  return customFetch<DoctorSchedule>(getGetDoctorScheduleUrl(id, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDoctorScheduleQueryKey = (
+  id: number,
+  params?: GetDoctorScheduleParams,
+) => {
+  return [`/api/doctors/${id}/schedule`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDoctorScheduleQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDoctorSchedule>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  params?: GetDoctorScheduleParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDoctorSchedule>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetDoctorScheduleQueryKey(id, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDoctorSchedule>>
+  > = ({ signal }) =>
+    getDoctorSchedule(id, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDoctorSchedule>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDoctorScheduleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDoctorSchedule>>
+>;
+export type GetDoctorScheduleQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a doctor's appointment schedule
+ */
+
+export function useGetDoctorSchedule<
+  TData = Awaited<ReturnType<typeof getDoctorSchedule>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  params?: GetDoctorScheduleParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDoctorSchedule>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDoctorScheduleQueryOptions(id, params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

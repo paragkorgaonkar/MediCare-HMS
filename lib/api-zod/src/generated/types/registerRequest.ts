@@ -5,12 +5,10 @@
  * Hospital Management System API
  * OpenAPI spec version: 0.1.0
  */
-import type { RegisterRequestRole } from "./registerRequestRole";
 
 export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
-  role: RegisterRequestRole;
   phone?: string;
 }

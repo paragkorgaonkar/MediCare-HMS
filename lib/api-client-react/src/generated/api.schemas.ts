@@ -19,20 +19,10 @@ export interface LoginRequest {
   password: string;
 }
 
-export type RegisterRequestRole =
-  (typeof RegisterRequestRole)[keyof typeof RegisterRequestRole];
-
-export const RegisterRequestRole = {
-  patient: "patient",
-  staff: "staff",
-  admin: "admin",
-} as const;
-
 export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
-  role: RegisterRequestRole;
   phone?: string;
 }
 
@@ -185,6 +175,32 @@ export interface CreateMedicalRecordRequest {
   recordDate: string;
 }
 
+export type ScheduleAppointmentStatus =
+  (typeof ScheduleAppointmentStatus)[keyof typeof ScheduleAppointmentStatus];
+
+export const ScheduleAppointmentStatus = {
+  pending: "pending",
+  confirmed: "confirmed",
+  cancelled: "cancelled",
+  completed: "completed",
+} as const;
+
+export interface ScheduleAppointment {
+  id: number;
+  patientId: number;
+  patientName: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  status: ScheduleAppointmentStatus;
+  reason?: string;
+}
+
+export interface DoctorSchedule {
+  doctorId: number;
+  doctorName: string;
+  appointments: ScheduleAppointment[];
+}
+
 export interface DashboardStats {
   totalPatients: number;
   totalDoctors: number;
@@ -194,8 +210,19 @@ export interface DashboardStats {
   completedAppointments: number;
 }
 
+export type Logout200 = {
+  message?: string;
+};
+
 export type ListPatientsParams = {
   search?: string;
+};
+
+export type GetDoctorScheduleParams = {
+  /**
+   * Filter by date (YYYY-MM-DD)
+   */
+  date?: string;
 };
 
 export type ListAppointmentsParams = {

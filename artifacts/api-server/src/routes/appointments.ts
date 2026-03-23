@@ -143,15 +143,32 @@ router.post("/appointments", requireAuth, async (req, res) => {
     return;
   }
 
-  let resolvedPatientId = patientId;
+  let resolvedPatientId: number | undefined;
 
-  if (!resolvedPatientId && req.user?.role === "patient") {
-    const [patient] = await db
+  if (req.user?.role === "patient") {
+    const [ownPatientRow] = await db
       .select({ id: patientsTable.id })
       .from(patientsTable)
       .where(eq(patientsTable.userId, req.user.userId))
       .limit(1);
-    resolvedPatientId = patient?.id;
+    if (!ownPatientRow) {
+      res.status(403).json({ error: "Forbidden", message: "No patient record found for this user" });
+      return;
+    }
+    resolvedPatientId = ownPatientRow.id;
+  } else if (req.user?.role === "staff" || req.user?.role === "admin") {
+    if (!patientId) {
+      res.status(400).json({ error: "Bad Request", message: "patientId is required" });
+      return;
+    }
+    resolvedPatientId = parseInt(patientId);
+    if (isNaN(resolvedPatientId)) {
+      res.status(400).json({ error: "Bad Request", message: "Invalid patientId" });
+      return;
+    }
+  } else {
+    res.status(403).json({ error: "Forbidden", message: "Insufficient permissions" });
+    return;
   }
 
   if (!resolvedPatientId) {

@@ -84,6 +84,24 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
   /auth/me:
     get:
       operationId: getMe
@@ -210,6 +228,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Doctor"
+        "404":
+          description: Doctor not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /doctors/{id}/schedule:
+    get:
+      operationId: getDoctorSchedule
+      tags: [doctors]
+      summary: Get a doctor's appointment schedule
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          description: Filter by date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Doctor schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorSchedule"
         "404":
           description: Doctor not found
           content:
@@ -434,16 +485,12 @@ components:
           format: email
         password:
           type: string
-        role:
-          type: string
-          enum: [patient, staff, admin]
         phone:
           type: string
       required:
         - name
         - email
         - password
-        - role
 
     AuthResponse:
       type: object
@@ -692,6 +739,49 @@ components:
         - patientId
         - diagnosis
         - recordDate
+
+    ScheduleAppointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        patientName:
+          type: string
+        appointmentDate:
+          type: string
+          format: date
+        appointmentTime:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled, completed]
+        reason:
+          type: string
+      required:
+        - id
+        - patientId
+        - patientName
+        - appointmentDate
+        - appointmentTime
+        - status
+
+    DoctorSchedule:
+      type: object
+      properties:
+        doctorId:
+          type: integer
+        doctorName:
+          type: string
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleAppointment"
+      required:
+        - doctorId
+        - doctorName
+        - appointments
 
     DashboardStats:
       type: object

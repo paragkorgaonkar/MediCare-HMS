@@ -42,8 +42,14 @@ export const RegisterBody = zod.object({
   name: zod.string(),
   email: zod.string().email(),
   password: zod.string(),
-  role: zod.enum(["patient", "staff", "admin"]),
   phone: zod.string().optional(),
+});
+
+/**
+ * @summary Logout
+ */
+export const LogoutResponse = zod.object({
+  message: zod.string().optional(),
 });
 
 /**
@@ -154,6 +160,33 @@ export const GetDoctorResponse = zod.object({
   availableHours: zod.string().optional(),
   consultationFee: zod.number().optional(),
   createdAt: zod.date(),
+});
+
+/**
+ * @summary Get a doctor's appointment schedule
+ */
+export const GetDoctorScheduleParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetDoctorScheduleQueryParams = zod.object({
+  date: zod.date().optional().describe("Filter by date (YYYY-MM-DD)"),
+});
+
+export const GetDoctorScheduleResponse = zod.object({
+  doctorId: zod.number(),
+  doctorName: zod.string(),
+  appointments: zod.array(
+    zod.object({
+      id: zod.number(),
+      patientId: zod.number(),
+      patientName: zod.string(),
+      appointmentDate: zod.date(),
+      appointmentTime: zod.string(),
+      status: zod.enum(["pending", "confirmed", "cancelled", "completed"]),
+      reason: zod.string().optional(),
+    }),
+  ),
 });
 
 /**

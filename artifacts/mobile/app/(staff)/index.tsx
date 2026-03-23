@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
   useColorScheme,
 } from "react-native";
@@ -17,7 +18,7 @@ import { StatCard } from "@/components/StatCard";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
-import { getDashboardStats, listAppointments } from "@workspace/api-client-react";
+import { getDashboardStats, listAppointments, listDoctors } from "@workspace/api-client-react";
 
 export default function StaffDashboardScreen() {
   const { user } = useAuth();
@@ -45,6 +46,11 @@ export default function StaffDashboardScreen() {
       const today = new Date().toISOString().split("T")[0]!;
       return listAppointments({ date: today });
     },
+  });
+
+  const { data: doctors } = useQuery({
+    queryKey: ["doctors"],
+    queryFn: () => listDoctors(),
   });
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
@@ -138,6 +144,38 @@ export default function StaffDashboardScreen() {
       </View>
 
       <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>Doctors</Text>
+        <Text
+          style={[styles.seeAll, { color: Colors.primary }]}
+          onPress={() => router.push("/(staff)/patients")}
+        >
+          Patients →
+        </Text>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.doctorsScroll}>
+        {(doctors ?? []).map((doc) => (
+          <TouchableOpacity
+            key={doc.id}
+            style={[styles.doctorChip, { backgroundColor: theme.backgroundSecondary, borderColor: theme.border }]}
+            onPress={() => router.push(`/(staff)/doctor-schedule?id=${doc.id}&name=${encodeURIComponent(doc.name ?? "")}`)}
+            activeOpacity={0.75}
+          >
+            <View style={[styles.docInitialBadge, { backgroundColor: Colors.primaryLight }]}>
+              <Text style={[styles.docInitial, { color: Colors.primary }]}>
+                {(doc.name ?? "D").split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+              </Text>
+            </View>
+            <View>
+              <Text style={[styles.docName, { color: theme.text }]} numberOfLines={1}>Dr. {(doc.name ?? "").split(" ").slice(-1)[0]}</Text>
+              <Text style={[styles.docSpec, { color: theme.textSecondary }]} numberOfLines={1}>{doc.specialization}</Text>
+            </View>
+            <Feather name="calendar" size={14} color={Colors.primary} />
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>Today's Appointments</Text>
         <Text
           style={[styles.seeAll, { color: Colors.primary }]}
@@ -203,4 +241,26 @@ const styles = StyleSheet.create({
   seeAll: { fontSize: 13, fontFamily: "Inter_500Medium", fontWeight: "500" as const },
   empty: { padding: 24, borderRadius: 16, alignItems: "center", gap: 8 },
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  doctorsScroll: { marginBottom: 24, marginHorizontal: -20 },
+  doctorChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    marginLeft: 20,
+    marginRight: 4,
+  },
+  docInitialBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  docInitial: { fontSize: 12, fontFamily: "Inter_700Bold", fontWeight: "700" as const },
+  docName: { fontSize: 13, fontFamily: "Inter_600SemiBold", fontWeight: "600" as const, maxWidth: 100 },
+  docSpec: { fontSize: 11, fontFamily: "Inter_400Regular" },
 });

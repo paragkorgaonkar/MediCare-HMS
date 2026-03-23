@@ -69,7 +69,7 @@ router.get("/patients/me", requireAuth, async (req, res) => {
 });
 
 router.get("/patients/:id", requireAuth, requireRole("staff", "admin"), async (req, res) => {
-  const id = parseInt(req.params["id"]!);
+  const id = parseInt(String(req.params["id"]));
   if (isNaN(id)) {
     res.status(400).json({ error: "Bad Request", message: "Invalid patient ID" });
     return;

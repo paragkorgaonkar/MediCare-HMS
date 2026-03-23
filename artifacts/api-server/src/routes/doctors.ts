@@ -28,7 +28,7 @@ router.get("/doctors", requireAuth, async (req, res) => {
 });
 
 router.get("/doctors/:id", requireAuth, async (req, res) => {
-  const id = parseInt(req.params["id"]!);
+  const id = parseInt(String(req.params["id"]));
   if (isNaN(id)) {
     res.status(400).json({ error: "Bad Request", message: "Invalid doctor ID" });
     return;
@@ -63,7 +63,7 @@ router.get("/doctors/:id", requireAuth, async (req, res) => {
 });
 
 router.get("/doctors/:id/schedule", requireAuth, async (req, res) => {
-  const id = parseInt(req.params["id"]!);
+  const id = parseInt(String(req.params["id"]));
   if (isNaN(id)) {
     res.status(400).json({ error: "Bad Request", message: "Invalid doctor ID" });
     return;

@@ -6,7 +6,10 @@ import { eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
-const JWT_SECRET = process.env["JWT_SECRET"] || "hms-secret-key-change-in-production";
+const JWT_SECRET = process.env["JWT_SECRET"];
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET environment variable is required");
+}
 
 router.post("/auth/login", async (req, res) => {
   const { email, password } = req.body ?? {};

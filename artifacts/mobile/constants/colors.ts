@@ -5,6 +5,7 @@ const success = "#198754";
 const warning = "#FFC107";
 const danger = "#DC3545";
 const info = "#0DCAF0";
+const muted = "#6C757D";
 
 export const Colors = {
   primary,
@@ -14,6 +15,7 @@ export const Colors = {
   warning,
   danger,
   info,
+  muted,
 
   light: {
     text: "#0D1117",

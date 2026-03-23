@@ -17,19 +17,19 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Badge, getStatusVariant } from "@/components/ui/Badge";
 import { Colors } from "@/constants/colors";
-import { listAppointments, updateAppointment } from "@workspace/api-client-react";
+import { listAppointments, updateAppointment, UpdateAppointmentRequestStatus } from "@workspace/api-client-react";
 
 const STATUSES = ["all", "pending", "confirmed", "completed", "cancelled"] as const;
 type StatusFilter = (typeof STATUSES)[number];
 
-const NEXT_ACTIONS: Record<string, { label: string; newStatus: string; color: string }[]> = {
+const NEXT_ACTIONS: Record<string, { label: string; newStatus: UpdateAppointmentRequestStatus; color: string }[]> = {
   pending: [
-    { label: "Confirm", newStatus: "confirmed", color: Colors.success },
-    { label: "Cancel", newStatus: "cancelled", color: Colors.danger },
+    { label: "Confirm", newStatus: UpdateAppointmentRequestStatus.confirmed, color: Colors.success },
+    { label: "Cancel", newStatus: UpdateAppointmentRequestStatus.cancelled, color: Colors.danger },
   ],
   confirmed: [
-    { label: "Mark Completed", newStatus: "completed", color: Colors.info },
-    { label: "Cancel", newStatus: "cancelled", color: Colors.danger },
+    { label: "Mark Completed", newStatus: UpdateAppointmentRequestStatus.completed, color: Colors.info },
+    { label: "Cancel", newStatus: UpdateAppointmentRequestStatus.cancelled, color: Colors.danger },
   ],
 };
 
@@ -49,7 +49,7 @@ export default function StaffAppointmentsScreen() {
   });
 
   const mutation = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: string }) =>
+    mutationFn: ({ id, status }: { id: number; status: UpdateAppointmentRequestStatus }) =>
       updateAppointment(id, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
@@ -58,7 +58,7 @@ export default function StaffAppointmentsScreen() {
     onError: () => Alert.alert("Error", "Failed to update appointment status."),
   });
 
-  const handleAction = (id: number, action: { label: string; newStatus: string }) => {
+  const handleAction = (id: number, action: { label: string; newStatus: UpdateAppointmentRequestStatus }) => {
     Alert.alert(
       action.label,
       `Are you sure you want to ${action.label.toLowerCase()} this appointment?`,

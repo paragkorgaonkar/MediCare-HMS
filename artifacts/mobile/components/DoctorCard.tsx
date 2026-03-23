@@ -17,7 +17,7 @@ interface Doctor {
   name: string;
   specialization: string;
   experience?: number | null;
-  consultationFee?: string | null;
+  consultationFee?: number | string | null;
   availableDays?: string | null;
   availableHours?: string | null;
   qualification?: string | null;

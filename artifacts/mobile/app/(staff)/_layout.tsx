@@ -18,7 +18,7 @@ function NativeTabLayout() {
         <Label>Dashboard</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="appointments">
-        <Icon sf={{ default: "calendar", selected: "calendar.fill" }} />
+        <Icon sf={{ default: "calendar", selected: "calendar.badge.clock" }} />
         <Label>Appointments</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="patients">

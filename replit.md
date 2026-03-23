@@ -91,6 +91,27 @@ Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used b
 
 Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
 
+### `artifacts/mobile` (`@workspace/mobile`)
+
+Expo mobile app (iOS + Android + Web) for a Hospital Management System.
+
+- Entry: `app/_layout.tsx` — root layout with AuthProvider, QueryClient, GestureHandler, KeyboardProvider
+- Auth: `app/(auth)/login.tsx`, `app/(auth)/register.tsx` — JWT-based login/register
+- Patient portal: `app/(patient)/` — Home, Appointments, Book, Records, Profile tabs
+- Staff portal: `app/(staff)/` — Dashboard, Appointments, Patients, Profile tabs
+- Context: `context/AuthContext.tsx` — JWT token persistence in AsyncStorage
+- Components: `components/ui/` (Button, Card, Input, Badge, Skeleton), `components/` (AppointmentCard, DoctorCard, StatCard, ErrorBoundary)
+- Constants: `constants/colors.ts` — healthcare blue (#0D6EFD) theme with light/dark support
+- Fonts: Inter (400, 500, 600, 700) via `@expo-google-fonts/inter`
+- Tab UI: NativeTabs (iOS 26+ liquid glass) with classic Tabs fallback via `isLiquidGlassAvailable()`
+- Navigation: Always use `useSafeAreaInsets()` for padding. Never hardcode safe-area padding.
+- Icons: `expo-symbols` SymbolView for iOS, `@expo/vector-icons` Feather for Android/web
+
+Demo credentials (password: `password123`):
+- Patient: `patient@medicare.com`
+- Staff/Doctor: `dr.johnson@medicare.com`
+- Admin: `admin@medicare.com`
+
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.

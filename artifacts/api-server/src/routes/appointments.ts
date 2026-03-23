@@ -234,6 +234,8 @@ router.patch("/appointments/:id", requireAuth, async (req, res) => {
     return;
   }
 
+  const updates: Record<string, unknown> = {};
+
   if (req.user?.role === "patient") {
     const [patientRow] = await db
       .select({ id: patientsTable.id })
@@ -244,18 +246,17 @@ router.patch("/appointments/:id", requireAuth, async (req, res) => {
       res.status(403).json({ error: "Forbidden", message: "Access denied" });
       return;
     }
-    const allowedStatuses = ["cancelled"];
-    if (status !== undefined && !allowedStatuses.includes(status)) {
+    if (status !== "cancelled") {
       res.status(403).json({ error: "Forbidden", message: "Patients can only cancel appointments" });
       return;
     }
+    updates["status"] = "cancelled";
+  } else {
+    if (status !== undefined) updates["status"] = status;
+    if (appointmentDate !== undefined) updates["appointmentDate"] = appointmentDate;
+    if (appointmentTime !== undefined) updates["appointmentTime"] = appointmentTime;
+    if (notes !== undefined) updates["notes"] = notes;
   }
-
-  const updates: Record<string, unknown> = {};
-  if (status !== undefined) updates["status"] = status;
-  if (appointmentDate !== undefined) updates["appointmentDate"] = appointmentDate;
-  if (appointmentTime !== undefined) updates["appointmentTime"] = appointmentTime;
-  if (notes !== undefined) updates["notes"] = notes;
 
   const [updated] = await db
     .update(appointmentsTable)

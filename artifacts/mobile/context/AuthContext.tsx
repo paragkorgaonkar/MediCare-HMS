@@ -1,8 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { setAuthTokenGetter, setBaseUrl, logout as logoutApi } from "@workspace/api-client-react";
+import { setAuthTokenGetter, setBaseUrl, useLogout } from "@workspace/api-client-react";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-const BASE_URL_KEY = "hms_base_url";
 const TOKEN_KEY = "hms_auth_token";
 const USER_KEY = "hms_user";
 
@@ -26,7 +25,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-// Set base URL at module level
 if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
 }
@@ -35,10 +33,35 @@ setAuthTokenGetter(async () => {
   return await AsyncStorage.getItem(TOKEN_KEY);
 });
 
+function AuthProviderInner({
+  children,
+  onLogout,
+  registerLogoutFn,
+}: {
+  children: React.ReactNode;
+  onLogout: () => Promise<void>;
+  registerLogoutFn: (fn: () => void) => void;
+}) {
+  const logoutMutation = useLogout();
+
+  useEffect(() => {
+    registerLogoutFn(() => {
+      logoutMutation.mutate(undefined, {
+        onSettled: () => {
+          onLogout();
+        },
+      });
+    });
+  }, []);
+
+  return <>{children}</>;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [logoutFn, setLogoutFn] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -58,6 +81,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
+  const clearSession = useCallback(async () => {
+    await Promise.all([
+      AsyncStorage.removeItem(TOKEN_KEY),
+      AsyncStorage.removeItem(USER_KEY),
+    ]);
+    setToken(null);
+    setUser(null);
+  }, []);
+
   const login = useCallback(async (newToken: string, newUser: User) => {
     await Promise.all([
       AsyncStorage.setItem(TOKEN_KEY, newToken),
@@ -68,16 +100,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await logoutApi();
-    } catch {
+    if (logoutFn) {
+      logoutFn();
+    } else {
+      await clearSession();
     }
-    await Promise.all([
-      AsyncStorage.removeItem(TOKEN_KEY),
-      AsyncStorage.removeItem(USER_KEY),
-    ]);
-    setToken(null);
-    setUser(null);
+  }, [logoutFn, clearSession]);
+
+  const registerLogoutFn = useCallback((fn: () => void) => {
+    setLogoutFn(() => fn);
   }, []);
 
   return (
@@ -91,7 +122,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logout,
       }}
     >
-      {children}
+      <AuthProviderInner onLogout={clearSession} registerLogoutFn={registerLogoutFn}>
+        {children}
+      </AuthProviderInner>
     </AuthContext.Provider>
   );
 }

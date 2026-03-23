@@ -14,7 +14,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
-import { useGetPatient, useListAppointments } from "@workspace/api-client-react";
+import { getGetPatientQueryOptions, getListAppointmentsQueryOptions } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -26,11 +27,13 @@ function getStatusColor(status: string) {
   }
 }
 
-function InfoRow({ icon, label, value, theme }: { icon: string; label: string; value: string | null | undefined; theme: typeof Colors.light }) {
+type FeatherName = React.ComponentProps<typeof Feather>["name"];
+
+function InfoRow({ icon, label, value, theme }: { icon: FeatherName; label: string; value: string | null | undefined; theme: typeof Colors.light }) {
   if (!value) return null;
   return (
     <View style={styles.infoRow}>
-      <Feather name={icon as any} size={15} color={theme.textTertiary} style={styles.infoIcon} />
+      <Feather name={icon} size={15} color={theme.textTertiary} style={styles.infoIcon} />
       <View style={styles.infoText}>
         <Text style={[styles.infoLabel, { color: theme.textTertiary }]}>{label}</Text>
         <Text style={[styles.infoValue, { color: theme.text }]}>{value}</Text>
@@ -49,14 +52,15 @@ export default function PatientDetailScreen() {
 
   const patientId = id ? parseInt(id) : 0;
 
-  const { data: patient, isLoading } = useGetPatient(patientId, {
-    query: { enabled: !!id } as any,
+  const { data: patient, isLoading } = useQuery({
+    ...getGetPatientQueryOptions(patientId),
+    enabled: patientId > 0,
   });
 
-  const { data: appointments } = useListAppointments(
-    { patientId: patientId },
-    { query: { enabled: !!id } as any }
-  );
+  const { data: appointments } = useQuery({
+    ...getListAppointmentsQueryOptions({ patientId: patientId }),
+    enabled: patientId > 0,
+  });
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
 

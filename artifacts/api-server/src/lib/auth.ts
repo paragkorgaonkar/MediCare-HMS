@@ -1,7 +1,11 @@
 import jwt from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
 
-const JWT_SECRET = process.env["JWT_SECRET"] || "hms-secret-key-change-in-production";
+const jwtSecretEnv = process.env["JWT_SECRET"];
+if (!jwtSecretEnv) {
+  throw new Error("JWT_SECRET environment variable is required");
+}
+const JWT_SECRET: string = jwtSecretEnv;
 
 export interface AuthPayload {
   userId: number;

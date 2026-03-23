@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
-import { register } from "@workspace/api-client-react";
+import { useRegister } from "@workspace/api-client-react";
 
 export default function RegisterScreen() {
   const { login } = useAuth();
@@ -30,9 +30,21 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const handleRegister = async () => {
+  const registerMutation = useRegister({
+    mutation: {
+      onSuccess: async (data) => {
+        await login(data.token, data.user);
+        router.replace("/(patient)");
+      },
+      onError: (err) => {
+        const message = (err as { message?: string })?.message || "Could not register.";
+        Alert.alert("Registration Failed", message);
+      },
+    },
+  });
+
+  const handleRegister = () => {
     if (!name.trim() || !email.trim() || !password) {
       Alert.alert("Error", "Name, email and password are required.");
       return;
@@ -41,24 +53,14 @@ export default function RegisterScreen() {
       Alert.alert("Error", "Password must be at least 6 characters.");
       return;
     }
-
-    setLoading(true);
-    try {
-      const data = await register({
+    registerMutation.mutate({
+      data: {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password,
         phone: phone.trim() || undefined,
-      });
-
-      await login(data.token, data.user);
-      router.replace("/(patient)");
-    } catch (err: unknown) {
-      const message = (err as { message?: string })?.message || "Could not register.";
-      Alert.alert("Registration Failed", message);
-    } finally {
-      setLoading(false);
-    }
+      },
+    });
   };
 
   return (
@@ -124,7 +126,7 @@ export default function RegisterScreen() {
         <Button
           label="Create Account"
           onPress={handleRegister}
-          loading={loading}
+          loading={registerMutation.isPending}
           fullWidth
           size="lg"
           style={{ marginTop: 8 }}

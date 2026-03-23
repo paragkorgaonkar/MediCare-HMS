@@ -14,7 +14,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
-import { useGetDoctorSchedule } from "@workspace/api-client-react";
+import { getGetDoctorScheduleQueryOptions } from "@workspace/api-client-react";
+import { useQuery } from "@tanstack/react-query";
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -51,11 +52,12 @@ export default function DoctorScheduleScreen() {
   const today = new Date().toISOString().split("T")[0]!;
   const [selectedDate, setSelectedDate] = useState(today);
 
-  const { data, isLoading } = useGetDoctorSchedule(
-    Number(id),
-    { date: selectedDate },
-    { query: { enabled: !!id } as any }
-  );
+  const doctorId = id ? Number(id) : 0;
+
+  const { data, isLoading } = useQuery({
+    ...getGetDoctorScheduleQueryOptions(doctorId, { date: selectedDate }),
+    enabled: doctorId > 0,
+  });
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 0);
   const dateTabs = Array.from({ length: 7 }, (_, i) => addDays(today, i));

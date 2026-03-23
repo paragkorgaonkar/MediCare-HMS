@@ -111,6 +111,8 @@ function ClassicTabLayout() {
             ),
         }}
       />
+      <Tabs.Screen name="patient-detail" options={{ href: null }} />
+      <Tabs.Screen name="doctor-schedule" options={{ href: null }} />
     </Tabs>
   );
 }

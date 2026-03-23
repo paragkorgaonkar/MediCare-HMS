@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { db, usersTable, patientsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { requireAuth } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -85,7 +86,7 @@ router.post("/auth/register", async (req, res) => {
   });
 });
 
-router.post("/auth/logout", (_req, res) => {
+router.post("/auth/logout", requireAuth, (_req, res) => {
   res.json({ message: "Logged out successfully" });
 });
 

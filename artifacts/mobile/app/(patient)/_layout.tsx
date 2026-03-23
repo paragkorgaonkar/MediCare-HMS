@@ -120,6 +120,7 @@ function ClassicTabLayout() {
             ),
         }}
       />
+      <Tabs.Screen name="book" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -5,15 +5,20 @@ import { requireAuth } from "../lib/auth";
 
 const router: IRouter = Router();
 
-const patientUsers = usersTable.$inferSelect;
-const doctorUsers = usersTable.$inferSelect;
-
 router.get("/appointments", requireAuth, async (req, res) => {
   const { patientId, doctorId, status, date } = req.query as Record<string, string>;
 
-  const patientAlias = db.$with("patient_users").as(
-    db.select().from(usersTable)
-  );
+  const { user } = req;
+
+  let ownPatientId: number | null = null;
+  if (user?.role === "patient") {
+    const [patientRow] = await db
+      .select({ id: patientsTable.id })
+      .from(patientsTable)
+      .where(eq(patientsTable.userId, user.userId))
+      .limit(1);
+    ownPatientId = patientRow?.id ?? null;
+  }
 
   const allAppointments = await db
     .select({
@@ -32,6 +37,7 @@ router.get("/appointments", requireAuth, async (req, res) => {
     .leftJoin(doctorsTable, eq(appointmentsTable.doctorId, doctorsTable.id));
 
   const filtered = allAppointments.filter((a) => {
+    if (ownPatientId !== null && a.patientId !== ownPatientId) return false;
     if (patientId && a.patientId !== parseInt(patientId)) return false;
     if (doctorId && a.doctorId !== parseInt(doctorId)) return false;
     if (status && a.status !== status) return false;
@@ -94,6 +100,18 @@ router.get("/appointments/:id", requireAuth, async (req, res) => {
   if (!appt) {
     res.status(404).json({ error: "Not Found", message: "Appointment not found" });
     return;
+  }
+
+  if (req.user?.role === "patient") {
+    const [patientRow] = await db
+      .select({ id: patientsTable.id })
+      .from(patientsTable)
+      .where(eq(patientsTable.userId, req.user.userId))
+      .limit(1);
+    if (!patientRow || appt.patientId !== patientRow.id) {
+      res.status(403).json({ error: "Forbidden", message: "Access denied" });
+      return;
+    }
   }
 
   const [patient] = await db
@@ -193,6 +211,23 @@ router.patch("/appointments/:id", requireAuth, async (req, res) => {
   if (!existing) {
     res.status(404).json({ error: "Not Found", message: "Appointment not found" });
     return;
+  }
+
+  if (req.user?.role === "patient") {
+    const [patientRow] = await db
+      .select({ id: patientsTable.id })
+      .from(patientsTable)
+      .where(eq(patientsTable.userId, req.user.userId))
+      .limit(1);
+    if (!patientRow || existing.patientId !== patientRow.id) {
+      res.status(403).json({ error: "Forbidden", message: "Access denied" });
+      return;
+    }
+    const allowedStatuses = ["cancelled"];
+    if (status !== undefined && !allowedStatuses.includes(status)) {
+      res.status(403).json({ error: "Forbidden", message: "Patients can only cancel appointments" });
+      return;
+    }
   }
 
   const updates: Record<string, unknown> = {};

@@ -66,7 +66,7 @@ export default function StaffAppointmentsScreen() {
         { text: "Cancel", style: "cancel" },
         {
           text: action.label,
-          onPress: () => mutation.mutate({ id, newStatus: action.newStatus }),
+          onPress: () => mutation.mutate({ id, status: action.newStatus }),
         },
       ]
     );

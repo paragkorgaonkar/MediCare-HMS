@@ -1,11 +1,11 @@
 import { Router, type IRouter } from "express";
 import { db, patientsTable, doctorsTable, appointmentsTable } from "@workspace/db";
 import { count, eq } from "drizzle-orm";
-import { requireAuth } from "../lib/auth";
+import { requireAuth, requireRole } from "../lib/auth";
 
 const router: IRouter = Router();
 
-router.get("/dashboard/stats", requireAuth, async (req, res) => {
+router.get("/dashboard/stats", requireAuth, requireRole("staff", "admin"), async (req, res) => {
   const today = new Date().toISOString().split("T")[0]!;
 
   const [totalPatientsResult] = await db.select({ count: count() }).from(patientsTable);

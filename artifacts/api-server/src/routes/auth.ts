@@ -43,7 +43,7 @@ router.post("/auth/login", async (req, res) => {
 });
 
 router.post("/auth/register", async (req, res) => {
-  const { name, email, password, role = "patient", phone } = req.body ?? {};
+  const { name, email, password, phone } = req.body ?? {};
   if (!name || !email || !password) {
     res.status(400).json({ error: "Validation error", message: "Name, email, and password are required" });
     return;
@@ -52,6 +52,7 @@ router.post("/auth/register", async (req, res) => {
     res.status(400).json({ error: "Validation error", message: "Password must be at least 6 characters" });
     return;
   }
+  const role = "patient";
 
   const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
   if (existing) {
@@ -79,6 +80,10 @@ router.post("/auth/register", async (req, res) => {
       createdAt: user.createdAt,
     },
   });
+});
+
+router.post("/auth/logout", (_req, res) => {
+  res.json({ message: "Logged out successfully" });
 });
 
 router.get("/auth/me", async (req, res) => {

@@ -8,10 +8,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
   useColorScheme,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Colors } from "@/constants/colors";
@@ -20,6 +22,7 @@ import { listPatients } from "@workspace/api-client-react";
 export default function StaffPatientsScreen() {
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
+  const router = useRouter();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const [search, setSearch] = useState("");
@@ -89,43 +92,51 @@ export default function StaffPatientsScreen() {
               .slice(0, 2) ?? "?";
 
             return (
-              <Card style={styles.patientCard} padding={14}>
-                <View style={styles.row}>
-                  <View style={[styles.avatar, { backgroundColor: Colors.primaryLight }]}>
-                    <Text style={[styles.initials, { color: Colors.primary }]}>{initials}</Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => router.push(`/(staff)/patient-detail?id=${item.id}`)}
+              >
+                <Card style={styles.patientCard} padding={14}>
+                  <View style={styles.row}>
+                    <View style={[styles.avatar, { backgroundColor: Colors.primaryLight }]}>
+                      <Text style={[styles.initials, { color: Colors.primary }]}>{initials}</Text>
+                    </View>
+                    <View style={styles.info}>
+                      <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
+                      <Text style={[styles.email, { color: theme.textSecondary }]} numberOfLines={1}>
+                        {item.email}
+                      </Text>
+                      {item.phone && (
+                        <Text style={[styles.phone, { color: theme.textTertiary }]}>{item.phone}</Text>
+                      )}
+                    </View>
+                    <View style={styles.rowEnd}>
+                      {item.bloodType && (
+                        <View style={[styles.bloodBadge, { backgroundColor: Colors.danger + "15" }]}>
+                          <Text style={[styles.bloodText, { color: Colors.danger }]}>{item.bloodType}</Text>
+                        </View>
+                      )}
+                      <Feather name="chevron-right" size={16} color={theme.textTertiary} />
+                    </View>
                   </View>
-                  <View style={styles.info}>
-                    <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
-                    <Text style={[styles.email, { color: theme.textSecondary }]} numberOfLines={1}>
-                      {item.email}
-                    </Text>
-                    {item.phone && (
-                      <Text style={[styles.phone, { color: theme.textTertiary }]}>{item.phone}</Text>
-                    )}
-                  </View>
-                  {item.bloodType && (
-                    <View style={[styles.bloodBadge, { backgroundColor: Colors.danger + "15" }]}>
-                      <Text style={[styles.bloodText, { color: Colors.danger }]}>{item.bloodType}</Text>
+                  {item.dateOfBirth && (
+                    <View style={[styles.meta, { borderTopColor: theme.borderLight }]}>
+                      <Feather name="calendar" size={12} color={theme.textTertiary} />
+                      <Text style={[styles.metaText, { color: theme.textTertiary }]}>
+                        DOB: {new Date(item.dateOfBirth + "T00:00:00").toLocaleDateString("en-US")}
+                      </Text>
+                      {item.gender && (
+                        <>
+                          <View style={styles.dot} />
+                          <Text style={[styles.metaText, { color: theme.textTertiary }]}>
+                            {item.gender.charAt(0).toUpperCase() + item.gender.slice(1)}
+                          </Text>
+                        </>
+                      )}
                     </View>
                   )}
-                </View>
-                {item.dateOfBirth && (
-                  <View style={[styles.meta, { borderTopColor: theme.borderLight }]}>
-                    <Feather name="calendar" size={12} color={theme.textTertiary} />
-                    <Text style={[styles.metaText, { color: theme.textTertiary }]}>
-                      DOB: {new Date(item.dateOfBirth + "T00:00:00").toLocaleDateString("en-US")}
-                    </Text>
-                    {item.gender && (
-                      <>
-                        <View style={styles.dot} />
-                        <Text style={[styles.metaText, { color: theme.textTertiary }]}>
-                          {item.gender.charAt(0).toUpperCase() + item.gender.slice(1)}
-                        </Text>
-                      </>
-                    )}
-                  </View>
-                )}
-              </Card>
+                </Card>
+              </TouchableOpacity>
             );
           }}
           ListEmptyComponent={
@@ -180,6 +191,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, fontFamily: "Inter_600SemiBold", fontWeight: "600" as const },
   email: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
   phone: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  rowEnd: { flexDirection: "row", alignItems: "center", gap: 6 },
   bloodBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   bloodText: { fontSize: 12, fontFamily: "Inter_700Bold", fontWeight: "700" as const },
   meta: {

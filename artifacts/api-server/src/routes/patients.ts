@@ -1,11 +1,11 @@
 import { Router, type IRouter } from "express";
 import { db, patientsTable, usersTable } from "@workspace/db";
 import { eq, ilike, or } from "drizzle-orm";
-import { requireAuth } from "../lib/auth";
+import { requireAuth, requireRole } from "../lib/auth";
 
 const router: IRouter = Router();
 
-router.get("/patients", requireAuth, async (req, res) => {
+router.get("/patients", requireAuth, requireRole("staff", "admin"), async (req, res) => {
   const search = req.query["search"] as string | undefined;
 
   const patients = await db
@@ -68,7 +68,7 @@ router.get("/patients/me", requireAuth, async (req, res) => {
   res.json(patient);
 });
 
-router.get("/patients/:id", requireAuth, async (req, res) => {
+router.get("/patients/:id", requireAuth, requireRole("staff", "admin"), async (req, res) => {
   const id = parseInt(req.params["id"]!);
   if (isNaN(id)) {
     res.status(400).json({ error: "Bad Request", message: "Invalid patient ID" });

@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, doctorsTable, usersTable, appointmentsTable, patientsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
-import { requireAuth } from "../lib/auth";
+import { requireAuth, requireRole } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -62,7 +62,7 @@ router.get("/doctors/:id", requireAuth, async (req, res) => {
   res.json(doctor);
 });
 
-router.get("/doctors/:id/schedule", requireAuth, async (req, res) => {
+router.get("/doctors/:id/schedule", requireAuth, requireRole("staff", "admin"), async (req, res) => {
   const id = parseInt(String(req.params["id"]));
   if (isNaN(id)) {
     res.status(400).json({ error: "Bad Request", message: "Invalid doctor ID" });

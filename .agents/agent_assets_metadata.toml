@@ -6,3 +6,9 @@ id = "QznpkEiYpx37k1OJFVBVk"
 uri = "file://artifacts/api-server/DEVELOPER.md"
 type = "text"
 title = "MediCare HMS — Developer Documentation"
+
+[[outputs]]
+id = "n7erfr8DdVvGZWojOD_3x"
+uri = "file://project.tar.gz"
+type = "unspecified"
+title = "MediCare HMS — Full Project (project.tar.gz)"

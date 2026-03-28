@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "QznpkEiYpx37k1OJFVBVk"
+uri = "file://artifacts/api-server/DEVELOPER.md"
+type = "text"
+title = "MediCare HMS — Developer Documentation"
